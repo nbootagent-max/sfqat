@@ -1,0 +1,2 @@
+import Link from "next/link";
+export function SiteHeader(){return <header className="topbar"><div className="container nav"><Link href="/" className="logo">صفقات<span style={{fontSize:11,marginRight:6,color:"#64748b"}}>SAFQAT</span></Link><nav className="navlinks"><Link href="/deals">كل الصفقات</Link><a href="/#how">كيف تعمل المنصة</a><Link href="/notifications">الإشعارات</Link></nav><div style={{display:"flex",gap:9}}><Link className="btn secondary" href="/login">دخول</Link><Link className="btn" href="/register">إنشاء حساب</Link></div></div></header>}
