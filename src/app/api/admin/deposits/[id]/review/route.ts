@@ -20,13 +20,16 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{id:str
    if(p.depositStatus!=="UNDER_REVIEW")throw new Error("NOT_REVIEWABLE");
    if(status==="REJECTED"){
     const updated=await tx.participation.update({where:{id},data:{depositStatus:"REJECTED",depositReviewedAt:new Date(),depositReviewerNote:note}});
+    await tx.deal.updateMany({where:{id:p.dealId,reservedQuantity:{gte:p.quantity}},data:{reservedQuantity:{decrement:p.quantity}}});
     await tx.notification.create({data:{userId:p.userId,type:"DEAL_UPDATE",title:"إيصال العربون يحتاج إلى مراجعة",message:"تعذر اعتماد إيصال العربون لصفقة "+p.deal.title+". "+(note||"يرجى رفع إيصال صحيح.")}});
     return updated;
    }
    if(p.deal.status!=="ACTIVE"||p.deal.endsAt<=new Date())throw new Error("DEAL_CLOSED");
    const changed=await tx.participation.updateMany({where:{id,depositStatus:"UNDER_REVIEW",status:"PAYMENT_PENDING"},data:{depositStatus:"APPROVED",depositReviewedAt:new Date(),depositReviewerNote:note,status:"JOINED"}});
    if(changed.count!==1)throw new Error("NOT_REVIEWABLE");
-   const updatedDeal=await tx.deal.update({where:{id:p.dealId},data:{joinedQuantity:{increment:p.quantity}}});
+   const moved=await tx.deal.updateMany({where:{id:p.dealId,status:"ACTIVE",endsAt:{gt:new Date()},reservedQuantity:{gte:p.quantity},joinedQuantity:{lte:p.deal.targetQuantity-p.quantity}},data:{reservedQuantity:{decrement:p.quantity},joinedQuantity:{increment:p.quantity}}});
+   if(moved.count!==1)throw new Error("INSUFFICIENT_QUANTITY");
+   const updatedDeal=await tx.deal.findUniqueOrThrow({where:{id:p.dealId}});
    await tx.notification.create({data:{userId:p.userId,type:"DEAL_UPDATE",title:"تم تثبيت مشاركتك",message:"تم اعتماد العربون وتثبيت كميتك في صفقة "+p.deal.title+". العربون محسوب من قيمة مشترياتك."}});
    if(updatedDeal.joinedQuantity>=updatedDeal.targetQuantity){
     await tx.deal.update({where:{id:p.dealId},data:{status:"PAYMENT_OPEN"}});
@@ -46,7 +49,7 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{id:str
   return NextResponse.json({ok:true,participation:result});
  }catch(error){
   const code=error instanceof Error?error.message:"";
-  const messages:Record<string,string>={NOT_FOUND:"المشاركة غير موجودة.",REFUND_NOT_PENDING:"لا يوجد عربون بانتظار الاسترداد.",NOT_REVIEWABLE:"الإيصال غير متاح للمراجعة.",DEAL_CLOSED:"انتهت الصفقة أو لم تعد نشطة."};
+  const messages:Record<string,string>={NOT_FOUND:"المشاركة غير موجودة.",REFUND_NOT_PENDING:"لا يوجد عربون بانتظار الاسترداد.",NOT_REVIEWABLE:"الإيصال غير متاح للمراجعة.",DEAL_CLOSED:"انتهت الصفقة أو لم تعد نشطة.",INSUFFICIENT_QUANTITY:"لم تعد هناك كمية كافية لتثبيت المشاركة."};
   if(code in messages)return NextResponse.json({error:messages[code]},{status:409});
   if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==="P2034")return NextResponse.json({error:"حدث تحديث متزامن. أعد المحاولة."},{status:409});
   return NextResponse.json({error:"تعذرت معالجة العربون."},{status:500});
