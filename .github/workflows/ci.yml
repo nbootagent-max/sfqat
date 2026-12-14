@@ -13,6 +13,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - run: npm audit --omit=dev --audit-level=high
       - run: npx prisma generate
         env:
           DATABASE_URL: postgresql://safqat:ci_password@localhost:5432/safqat?schema=public

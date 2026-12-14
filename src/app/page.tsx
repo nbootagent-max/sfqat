@@ -50,6 +50,6 @@ export default async function HomePage() {
       <div className="step"><b>٢</b><h3>انضم للمجموعة</h3><p className="muted">حدد الكمية التي ترغب بها وساهم في الوصول إلى الهدف الجماعي.</p></div>
       <div className="step"><b>٣</b><h3>أكمل الدفع بعد الاكتمال</h3><p className="muted">عند اكتمال الكمية تصلك مطالبة الدفع. وإذا لم تكتمل، تُلغى الصفقة.</p></div></div>
     </section>
-    <footer className="footer" id="about"><div className="container footer-row"><div><b style={{fontSize:24}}>صفقات</b><p>قوة الشراء الجماعي في مكان واحد.</p></div><span>© {new Date().getFullYear()} صفقات</span></div></footer>
+    <footer className="footer" id="about"><div className="container footer-row"><div><b style={{fontSize:24}}>صفقات</b><p>قوة الشراء الجماعي في مكان واحد.</p><div style={{display:"flex",gap:16,fontSize:13}}><Link href="/terms">الشروط والأحكام</Link><Link href="/privacy">سياسة الخصوصية</Link></div></div><span>© {new Date().getFullYear()} صفقات</span></div></footer>
   </main>;
 }
