@@ -1,0 +1,2 @@
+import {NextResponse} from "next/server";import {prisma} from "@/lib/prisma";import {getSession} from "@/lib/auth";
+export async function GET(){const user=await getSession();if(!user)return NextResponse.json({error:"يلزم تسجيل الدخول."},{status:401});const items=await prisma.participation.findMany({where:{userId:user.id},include:{deal:{select:{title:true,slug:true,status:true,endsAt:true}},payment:{select:{id:true,amount:true,taxAmount:true,status:true,receiptUrl:true}}},orderBy:{createdAt:"desc"}});return NextResponse.json({items});}
