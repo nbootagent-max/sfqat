@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound(){return <main className="container" style={{padding:"90px 0",textAlign:"center"}}><h1>الصفحة غير موجودة</h1><p className="muted">قد تكون الصفحة حُذفت أو أن الرابط غير صحيح.</p><Link className="btn" href="/">العودة للرئيسية</Link></main>}
