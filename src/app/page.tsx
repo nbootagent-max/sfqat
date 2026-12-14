@@ -39,7 +39,7 @@ export default async function HomePage() {
           <div className="deal-body"><h3>{deal.title}</h3><p className="muted">{deal.description}</p>
             <div><span className="price">{money(deal.dealPrice)}</span><span className="old-price">{money(deal.originalPrice)}</span><small> / {deal.unit}</small></div>
             <div className="progress"><span style={{width:progress+"%"}}/></div>
-            <div className="deal-meta"><span>{progress}% مكتمل</span><span>{Math.max(0,deal.targetQuantity-deal.joinedQuantity)} {deal.unit} متبقية</span></div>
+            <div className="deal-meta"><span>{progress}% مكتمل</span><span>{Math.max(0,deal.targetQuantity-deal.joinedQuantity-deal.reservedQuantity)} {deal.unit} متبقية</span></div>
             <Link className="btn" style={{width:"100%",marginTop:16}} href={"/deals/"+deal.slug}>عرض الصفقة</Link>
           </div>
         </article>;
