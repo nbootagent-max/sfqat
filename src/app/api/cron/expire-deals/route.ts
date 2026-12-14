@@ -9,10 +9,10 @@ export async function GET(request:NextRequest){
   if(changed.count){
    cancelled++;
    for(const p of d.participations){
-    const hasReceipt=Boolean(p.depositReceiptUrl);
-    const nextDepositStatus=p.depositStatus==="APPROVED"||hasReceipt?"REFUND_PENDING":p.depositStatus;
+    const needsRefund=(p.depositStatus==="APPROVED"||p.depositStatus==="UNDER_REVIEW")&&Boolean(p.depositReceiptUrl);
+    const nextDepositStatus=needsRefund?"REFUND_PENDING":p.depositStatus;
     await tx.participation.update({where:{id:p.id},data:{status:"CANCELLED",depositStatus:nextDepositStatus}});
-    await tx.notification.create({data:{userId:p.userId,type:"DEAL_CANCELLED",title:"تم إلغاء الصفقة",message:hasReceipt?"لم تكتمل الكمية المستهدفة لصفقة "+d.title+". عربونك مستحق الاسترداد، وسيتم إشعارك عند إتمام إعادته.":"لم تكتمل الكمية المستهدفة لصفقة "+d.title+". لم يتم اعتماد أو تحصيل عربون منك."}});
+    await tx.notification.create({data:{userId:p.userId,type:"DEAL_CANCELLED",title:"تم إلغاء الصفقة",message:needsRefund?"لم تكتمل الكمية المستهدفة لصفقة "+d.title+". عربونك مستحق الاسترداد، وسيتم إشعارك عند إتمام إعادته.":"لم تكتمل الكمية المستهدفة لصفقة "+d.title+". لم يتم اعتماد أو تحصيل عربون منك."}});
    }
   }
  });}
