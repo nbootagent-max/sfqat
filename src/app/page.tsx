@@ -9,7 +9,7 @@ export default async function HomePage() {
     where: { status: "ACTIVE", startsAt: { lte: new Date() }, endsAt: { gt: new Date() } },
     orderBy: { endsAt: "asc" },
     take: 6,
-    select: { id: true, title: true, slug: true, description: true, imageUrl: true, dealPrice: true, originalPrice: true, targetQuantity: true, joinedQuantity: true, unit: true }
+    select: { id: true, title: true, slug: true, description: true, imageUrl: true, dealPrice: true, originalPrice: true, targetQuantity: true, joinedQuantity: true, reservedQuantity: true, unit: true }
   }).catch(() => []);
 
   return <main>
