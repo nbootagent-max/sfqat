@@ -41,7 +41,7 @@ enum PaymentStatus {
   REFUNDED
 }
 
-enum NotificationType {
+enum ApplicationType {\n  MERCHANT\n  SUPPLIER\n}\n\nenum ApplicationStatus {\n  PENDING\n  APPROVED\n  REJECTED\n}\n\nenum NotificationType {
   DEAL_UPDATE
   DEAL_TARGET_REACHED
   PAYMENT_REQUEST
@@ -192,4 +192,22 @@ model PlatformSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+model BusinessApplication {
+  id          String            @id @default(cuid())
+  userId      String
+  type        ApplicationType
+  companyName String
+  crNumber    String
+  vatNumber   String?
+  iban        String?
+  status      ApplicationStatus @default(PENDING)
+  reviewNote  String?
+  reviewedAt  DateTime?
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  @@index([status, createdAt])
+  @@unique([userId, type, status])
 }
