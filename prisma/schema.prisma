@@ -7,222 +7,184 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
-  CUSTOMER
-  MERCHANT
-  SUPPLIER
-  ADMIN
-}
-
-enum DealStatus {
-  DRAFT
-  UPCOMING
-  ACTIVE
-  TARGET_REACHED
-  PAYMENT_OPEN
-  COMPLETED
-  CANCELLED
-  PAUSED
-}
-
-enum ParticipationStatus {
-  JOINED
-  PAYMENT_PENDING
-  PAID
-  CANCELLED
-  REFUNDED
-}
-
-enum PaymentStatus {
-  PENDING
-  UNDER_REVIEW
-  APPROVED
-  REJECTED
-  REFUNDED
-}
-
-enum ApplicationType {
-  MERCHANT
-  SUPPLIER
-}
-
-enum ApplicationStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
-enum NotificationType {
-  DEAL_UPDATE
-  DEAL_TARGET_REACHED
-  PAYMENT_REQUEST
-  PAYMENT_CONFIRMED
-  DEAL_CANCELLED
-  GENERAL
-}
+enum UserRole { CUSTOMER MERCHANT SUPPLIER ADMIN }
+enum DealStatus { DRAFT UPCOMING ACTIVE TARGET_REACHED PAYMENT_OPEN COMPLETED CANCELLED PAUSED }
+enum ParticipationStatus { JOINED PAYMENT_PENDING PAID CANCELLED REFUNDED }
+enum PaymentStatus { PENDING UNDER_REVIEW APPROVED REJECTED REFUNDED }
+enum DepositStatus { NOT_PAID PENDING UNDER_REVIEW APPROVED REFUND_PENDING REFUNDED REJECTED }
+enum ApplicationType { MERCHANT SUPPLIER }
+enum ApplicationStatus { PENDING APPROVED REJECTED }
+enum NotificationType { DEAL_UPDATE DEAL_TARGET_REACHED PAYMENT_REQUEST PAYMENT_CONFIRMED DEAL_CANCELLED GENERAL }
 
 model User {
-  id           String          @id @default(cuid())
-  name         String
-  email        String          @unique
-  phone        String?         @unique
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  phone String? @unique
   passwordHash String
-  role         UserRole        @default(CUSTOMER)
-  isActive     Boolean         @default(true)
-  merchant     Merchant?
-  supplier     Supplier?
+  role UserRole @default(CUSTOMER)
+  isActive Boolean @default(true)
+  merchant Merchant?
+  supplier Supplier?
   participations Participation[]
-  payments     Payment[]
+  payments Payment[]
   notifications Notification[]
   businessApplications BusinessApplication[]
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Merchant {
-  id        String   @id @default(cuid())
-  userId    String   @unique
+  id String @id @default(cuid())
+  userId String @unique
   storeName String
-  crNumber  String?
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  deals     Deal[]
+  crNumber String?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deals Deal[]
   createdAt DateTime @default(now())
 }
 
 model Supplier {
-  id          String   @id @default(cuid())
-  userId      String   @unique
+  id String @id @default(cuid())
+  userId String @unique
   companyName String
   contactName String?
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  products    Product[]
-  deals       Deal[]
-  createdAt   DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products Product[]
+  deals Deal[]
+  createdAt DateTime @default(now())
 }
 
 model Category {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  slug      String   @unique
-  imageUrl  String?
-  isActive  Boolean  @default(true)
-  products  Product[]
-  deals     Deal[]
+  id String @id @default(cuid())
+  name String @unique
+  slug String @unique
+  imageUrl String?
+  isActive Boolean @default(true)
+  products Product[]
+  deals Deal[]
   createdAt DateTime @default(now())
 }
 
 model Product {
-  id          String   @id @default(cuid())
-  name        String
+  id String @id @default(cuid())
+  name String
   description String?
-  imageUrl    String?
-  unit        String   @default("قطعة")
-  supplierId  String?
-  categoryId  String?
-  supplier    Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
-  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  deals       Deal[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  imageUrl String?
+  unit String @default("قطعة")
+  supplierId String?
+  categoryId String?
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  deals Deal[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Deal {
-  id               String       @id @default(cuid())
-  title            String
-  slug             String       @unique
-  description      String
-  imageUrl         String?
-  originalPrice    Decimal      @db.Decimal(12, 2)
-  dealPrice        Decimal      @db.Decimal(12, 2)
-  targetQuantity   Int
-  joinedQuantity   Int          @default(0)
-  minimumOrder     Int          @default(1)
-  unit             String       @default("قطعة")
-  startsAt         DateTime     @default(now())
-  endsAt           DateTime
-  status           DealStatus   @default(DRAFT)
-  merchantId       String?
-  supplierId       String?
-  productId        String?
-  categoryId       String?
-  merchant         Merchant?    @relation(fields: [merchantId], references: [id], onDelete: SetNull)
-  supplier         Supplier?    @relation(fields: [supplierId], references: [id], onDelete: SetNull)
-  product          Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
-  category         Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  participations   Participation[]
-  payments         Payment[]
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  id String @id @default(cuid())
+  title String
+  slug String @unique
+  description String
+  imageUrl String?
+  originalPrice Decimal @db.Decimal(12, 2)
+  dealPrice Decimal @db.Decimal(12, 2)
+  depositRate Decimal @default(0.10) @db.Decimal(5, 4)
+  targetQuantity Int
+  joinedQuantity Int @default(0)
+  minimumOrder Int @default(1)
+  unit String @default("قطعة")
+  startsAt DateTime @default(now())
+  endsAt DateTime
+  status DealStatus @default(DRAFT)
+  merchantId String?
+  supplierId String?
+  productId String?
+  categoryId String?
+  merchant Merchant? @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  participations Participation[]
+  payments Payment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   @@index([status, endsAt])
 }
 
 model Participation {
-  id          String              @id @default(cuid())
-  dealId      String
-  userId      String
-  quantity    Int
-  unitPrice   Decimal             @db.Decimal(12, 2)
-  totalAmount Decimal             @db.Decimal(12, 2)
-  status      ParticipationStatus @default(JOINED)
-  deal        Deal                @relation(fields: [dealId], references: [id], onDelete: Cascade)
-  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  payment     Payment?
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  id String @id @default(cuid())
+  dealId String
+  userId String
+  quantity Int
+  unitPrice Decimal @db.Decimal(12, 2)
+  totalAmount Decimal @db.Decimal(12, 2)
+  depositAmount Decimal @default(0) @db.Decimal(12, 2)
+  depositStatus DepositStatus @default(PENDING)
+  depositReceiptUrl String?
+  depositReviewedAt DateTime?
+  depositReviewerNote String?
+  status ParticipationStatus @default(PAYMENT_PENDING)
+  deal Deal @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payment Payment?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   @@unique([dealId, userId])
   @@index([userId, status])
+  @@index([dealId, depositStatus])
 }
 
 model Payment {
-  id              String        @id @default(cuid())
-  participationId String        @unique
-  dealId          String
-  userId          String
-  amount          Decimal       @db.Decimal(12, 2)
-  taxAmount       Decimal       @default(0) @db.Decimal(12, 2)
-  status          PaymentStatus @default(PENDING)
-  receiptUrl      String?
-  reviewedAt      DateTime?
-  reviewerNote    String?
-  participation   Participation @relation(fields: [participationId], references: [id], onDelete: Cascade)
-  deal            Deal          @relation(fields: [dealId], references: [id], onDelete: Cascade)
-  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id String @id @default(cuid())
+  participationId String @unique
+  dealId String
+  userId String
+  amount Decimal @db.Decimal(12, 2)
+  taxAmount Decimal @default(0) @db.Decimal(12, 2)
+  status PaymentStatus @default(PENDING)
+  receiptUrl String?
+  reviewedAt DateTime?
+  reviewerNote String?
+  participation Participation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  deal Deal @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Notification {
-  id        String           @id @default(cuid())
-  userId    String
-  type      NotificationType
-  title     String
-  message   String
-  readAt    DateTime?
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime         @default(now())
+  id String @id @default(cuid())
+  userId String
+  type NotificationType
+  title String
+  message String
+  readAt DateTime?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
   @@index([userId, readAt])
 }
 
 model PlatformSetting {
-  key       String   @id
-  value     String
+  key String @id
+  value String
   updatedAt DateTime @updatedAt
 }
 
 model BusinessApplication {
-  id          String            @id @default(cuid())
-  userId      String
-  type        ApplicationType
+  id String @id @default(cuid())
+  userId String
+  type ApplicationType
   companyName String
-  crNumber    String
-  vatNumber   String?
-  iban        String?
-  status      ApplicationStatus @default(PENDING)
-  reviewNote  String?
-  reviewedAt  DateTime?
-  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  crNumber String
+  vatNumber String?
+  iban String?
+  status ApplicationStatus @default(PENDING)
+  reviewNote String?
+  reviewedAt DateTime?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   @@index([status, createdAt])
   @@unique([userId, type, status])
 }
