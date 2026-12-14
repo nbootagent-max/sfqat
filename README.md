@@ -23,39 +23,67 @@
 - مراجعة الإيصالات، الإشعارات داخل المنصة، إعدادات الضريبة والحساب البنكي، وفحص صحة قاعدة البيانات.
 - Endpoint مؤمن لإلغاء الصفقات المنتهية.
 
-## إعداد Windows لأول مرة
+## تشغيل الإنتاج على Windows باستخدام Docker
 
 ### المتطلبات
-Windows 10/11 أو Windows Server مدعوم، Docker Desktop مع WSL 2، Node.js 20 LTS أو أحدث، Git، PowerShell.
+- Windows 10/11 أو Windows Server مدعوم.
+- Docker Desktop مع تفعيل WSL 2 وDocker Compose v2.
+- Git لتنزيل المشروع.
+- نطاق إنترنت تملكه للوصول الخارجي لاحقاً.
 
-### إعداد الأسرار
-انسخ ملف البيئة:
-~~~powershell
+### تنزيل المشروع وضبط الأسرار
+```powershell
+git clone https://github.com/nbootagent-max/sfqat00.git
+cd sfqat00
 Copy-Item .env.example .env
-~~~
-عدّل .env وضع كلمات مرور طويلة وفريدة. أنشئ الأسرار:
-~~~powershell
+```
+
+افتح ملف `.env` وعدّل القيم التالية قبل التشغيل:
+- `POSTGRES_PASSWORD`: كلمة مرور طويلة وفريدة لقاعدة البيانات.
+- `AUTH_SECRET` و`CRON_SECRET`: أنشئ قيمتين عشوائيتين مستقلتين بطول 32 حرفاً على الأقل.
+- `ADMIN_EMAIL` و`ADMIN_PASSWORD`: بريد المدير وكلمة مرور قوية لا تقل عن 14 حرفاً.
+- `NEXT_PUBLIC_APP_URL`: اتركها محلياً `http://localhost:3000` إلى أن تربط نطاق HTTPS.
+- إعدادات البنك والضريبة اختيارية ويمكن تعديلها من لوحة الإدارة بعد الدخول.
+
+لتوليد سر عشوائي من PowerShell باستخدام Node:
+```powershell
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
-~~~
-نفّذ الأمر مرتين: قيمة إلى AUTH_SECRET وأخرى إلى CRON_SECRET. عيّن POSTGRES_PASSWORD واجعل كلمة المرور في DATABASE_URL المحلية مطابقة لها. لا ترفع .env إلى GitHub.
+```
+نفّذ الأمر ثلاث مرات مستقلة، واستخدم الناتج في كلمة مرور قاعدة البيانات وAUTH_SECRET وCRON_SECRET. لا تشارك ملف `.env` ولا ترفعه إلى GitHub.
 
-### تشغيل قاعدة البيانات وتهيئة المخطط
-~~~powershell
-docker compose up -d db
-npm install
-npx prisma generate
-npx prisma db push
-npm run db:seed
-~~~
-لإنشاء مدير أولي، ضع ADMIN_EMAIL وADMIN_PASSWORD (14 حرفاً على الأقل) في .env قبل npm run db:seed. يحفظ البرنامج كلمة المرور مشفرة.
+### تشغيل المنصة
+بعد ضبط `.env`:
+```powershell
+.\scripts\start-docker.ps1
+```
+يقوم Docker Compose تلقائياً بـ:
+1. تشغيل PostgreSQL وانتظار جاهزيته.
+2. تشغيل حاوية bootstrap لتطبيق مخطط Prisma وإنشاء حساب المدير الأولي والإعدادات.
+3. بناء وتشغيل تطبيق Next.js في وضع الإنتاج.
+4. فحص اتصال التطبيق بقاعدة البيانات.
 
-### بناء وتشغيل الإنتاج
-~~~powershell
-docker compose up -d --build app
+روابط التشغيل المحلي:
+- الموقع: http://localhost:3000
+- لوحة المدير: http://localhost:3000/admin
+- فحص الصحة: http://localhost:3000/api/health
+
+أوامر المتابعة:
+```powershell
 docker compose ps
-Invoke-RestMethod http://localhost:3000/api/health
-~~~
-التطبيق يستمع محلياً على 127.0.0.1:3000 فقط. لا تفتح منفذ PostgreSQL أو Next.js مباشرة إلى الإنترنت.
+docker compose logs --tail=150 app
+docker compose logs --tail=150 bootstrap
+docker compose logs -f
+.\scripts\stop-docker.ps1
+```
+إيقاف الحاويات لا يحذف بيانات قاعدة البيانات أو الملفات المرفوعة. لا تستخدم `docker compose down -v` إلا إذا كنت تقصد حذف بيانات المنصة نهائياً.
+
+### تحديث المشروع لاحقاً
+خذ نسخة احتياطية أولاً، ثم اسحب التحديثات وأعد البناء:
+```powershell
+git pull
+docker compose up -d --build app
+```
+حاوية bootstrap تطبق مخطط قاعدة البيانات عند التحديث. راجع سجلاتها إذا توقف التطبيق أثناء بدء التشغيل. احتفظ بنسخ احتياطية مستقلة من قاعدة البيانات ومجلد الملفات المرفوعة.
 
 ### الوصول من الإنترنت
 اربط نطاقاً تملكه بخدمة نفق أو Reverse Proxy تدعم HTTPS مثل Cloudflare Tunnel، واجعل وجهة النفق http://localhost:3000. لا تنشئ توجيه منافذ عام للمنفذ 5432. بعد إعداد النطاق غيّر NEXT_PUBLIC_APP_URL إلى عنوان HTTPS ثم أعد بناء التطبيق. فعّل مراقبة الخدمة والنسخ الاحتياطي.

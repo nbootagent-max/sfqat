@@ -3,6 +3,16 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install
 
+# One-shot database bootstrap: apply the Prisma schema and ensure the first admin exists.
+FROM node:20-alpine AS bootstrap
+WORKDIR /app
+ENV DATABASE_URL=postgresql://safqat:build_only@localhost:5432/safqat?schema=public
+COPY package.json ./
+RUN npm install
+COPY prisma ./prisma
+RUN npx prisma generate
+CMD ["sh", "-c", "npx prisma db push && node --import tsx prisma/seed.ts"]
+
 FROM node:20-alpine AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -23,4 +33,4 @@ RUN mkdir -p /app/private-uploads/receipts && chown -R nextjs:nodejs /app/privat
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000
-CMD ["node","server.js"]
+CMD ["node", "server.js"]

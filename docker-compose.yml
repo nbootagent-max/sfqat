@@ -14,15 +14,39 @@ services:
       test: ["CMD-SHELL", "pg_isready -U safqat -d safqat"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+
+  bootstrap:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: bootstrap
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://safqat:${POSTGRES_PASSWORD}@db:5432/safqat?schema=public
+      ADMIN_NAME: ${ADMIN_NAME:-مدير المنصة}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      VAT_RATE: ${VAT_RATE:-0}
+      BANK_NAME: ${BANK_NAME:-}
+      BANK_BENEFICIARY: ${BANK_BENEFICIARY:-}
+      BANK_IBAN: ${BANK_IBAN:-}
+      BANK_ACCOUNT: ${BANK_ACCOUNT:-}
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
+      target: runner
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://safqat:${POSTGRES_PASSWORD}@db:5432/safqat?schema=public
@@ -33,6 +57,13 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - safqat_uploads:/app/private-uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
 volumes:
   safqat_postgres:
   safqat_uploads:
