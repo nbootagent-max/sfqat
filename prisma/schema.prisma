@@ -41,7 +41,18 @@ enum PaymentStatus {
   REFUNDED
 }
 
-enum ApplicationType {\n  MERCHANT\n  SUPPLIER\n}\n\nenum ApplicationStatus {\n  PENDING\n  APPROVED\n  REJECTED\n}\n\nenum NotificationType {
+enum ApplicationType {
+  MERCHANT
+  SUPPLIER
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum NotificationType {
   DEAL_UPDATE
   DEAL_TARGET_REACHED
   PAYMENT_REQUEST
@@ -63,6 +74,7 @@ model User {
   participations Participation[]
   payments     Payment[]
   notifications Notification[]
+  businessApplications BusinessApplication[]
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 }
@@ -84,6 +96,7 @@ model Supplier {
   contactName String?
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   products    Product[]
+  deals       Deal[]
   createdAt   DateTime @default(now())
 }
 
@@ -129,9 +142,11 @@ model Deal {
   endsAt           DateTime
   status           DealStatus   @default(DRAFT)
   merchantId       String?
+  supplierId       String?
   productId        String?
   categoryId       String?
   merchant         Merchant?    @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  supplier         Supplier?    @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   product          Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
   category         Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   participations   Participation[]
