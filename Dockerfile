@@ -6,6 +6,7 @@ RUN npm install
 # One-shot database bootstrap: apply the Prisma schema and ensure the first admin exists.
 FROM node:20-alpine AS bootstrap
 WORKDIR /app
+ENV DATABASE_URL=postgresql://safqat:build_only@localhost:5432/safqat?schema=public
 COPY package.json ./
 RUN npm install
 COPY prisma ./prisma
