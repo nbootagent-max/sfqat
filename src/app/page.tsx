@@ -11,7 +11,7 @@ export default async function HomePage() {
     orderBy: { endsAt: "asc" },
     take: 6,
     select: { id: true, title: true, slug: true, description: true, imageUrl: true, dealPrice: true, originalPrice: true, targetQuantity: true, joinedQuantity: true, reservedQuantity: true, unit: true }
-  }).catch(() => []), prisma.platformSetting.findMany({where:{key:{in:["SITE_TAGLINE","HERO_TITLE","HERO_DESCRIPTION","FOOTER_TEXT","SUPPORT_EMAIL","SUPPORT_PHONE"]}}).catch(() => [])]);
+  }).catch(() => []), prisma.platformSetting.findMany({where:{key:{in:["SITE_TAGLINE","HERO_TITLE","HERO_DESCRIPTION","FOOTER_TEXT","SUPPORT_EMAIL","SUPPORT_PHONE"]}}}).catch(() => [])]);
   const settings = Object.fromEntries(settingRows.map(row => [row.key, row.value]));
 
   return <main>
