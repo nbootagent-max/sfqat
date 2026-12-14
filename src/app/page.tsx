@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { SiteHeader } from "@/components/site-header";
 
 const money = (value: unknown) => new Intl.NumberFormat("ar-SA", { style: "currency", currency: "SAR", maximumFractionDigits: 2 }).format(Number(value));
 
@@ -13,11 +14,7 @@ export default async function HomePage() {
   }).catch(() => []);
 
   return <main>
-    <header className="topbar"><div className="container nav">
-      <Link href="/" className="logo">صفقات</Link>
-      <nav className="navlinks"><a href="#deals">الصفقات الحالية</a><a href="#how">كيف تعمل المنصة</a><a href="#about">عن صفقات</a></nav>
-      <Link className="btn" href="#deals">استكشف الصفقات</Link>
-    </div></header>
+    <SiteHeader/>
     <section className="hero"><div className="container hero-grid">
       <div><span className="eyebrow">سعر أفضل عندما نشتري معاً</span><h1>اجتمعوا على الكمية،<br/>واكسبوا سعرًا أفضل.</h1>
         <p>منصة صفقات تجمع الأفراد والمنشآت لشراء المواد الغذائية بكميات أكبر وأسعار أوفر. انضم إلى الصفقة وتابع اكتمال الكمية بكل وضوح.</p>
