@@ -5,7 +5,7 @@ export async function GET(request:NextRequest){
  const now=new Date();const expired=await prisma.deal.findMany({where:{status:{in:["ACTIVE","UPCOMING"]},endsAt:{lte:now}},select:{id:true,title:true,participations:{where:{status:{in:["JOINED","PAYMENT_PENDING"]}},select:{id:true,userId:true,depositStatus:true,depositReceiptUrl:true}}}});
  let cancelled=0;
  for(const d of expired){await prisma.$transaction(async tx=>{
-  const changed=await tx.deal.updateMany({where:{id:d.id,status:{in:["ACTIVE","UPCOMING"]},endsAt:{lte:now}},data:{status:"CANCELLED"}});
+  const changed=await tx.deal.updateMany({where:{id:d.id,status:{in:["ACTIVE","UPCOMING"]},endsAt:{lte:now}},data:{status:"CANCELLED",reservedQuantity:0}});
   if(changed.count){
    cancelled++;
    for(const p of d.participations){
