@@ -1,0 +1,25 @@
+name: Safqat CI
+on:
+  push:
+    branches: [development]
+  pull_request:
+    branches: [main]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npx prisma generate
+        env:
+          DATABASE_URL: postgresql://safqat:ci_password@localhost:5432/safqat?schema=public
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          DATABASE_URL: postgresql://safqat:ci_password@localhost:5432/safqat?schema=public
+          AUTH_SECRET: ci_only_secret_value_for_build_checks_not_for_deployment
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
