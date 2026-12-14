@@ -8,8 +8,9 @@ export const runtime="nodejs";
 const root=path.join(process.cwd(),"private-uploads","deposits");
 export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}){
  const user=await getSession();if(!user)return NextResponse.json({error:"يلزم تسجيل الدخول."},{status:401});
- const {id}=await params;const p=await prisma.participation.findUnique({where:{id},select:{id:true,userId:true,depositStatus:true}});
+ const {id}=await params;const p=await prisma.participation.findUnique({where:{id},select:{id:true,userId:true,depositStatus:true,status:true,deal:{select:{status:true,endsAt:true}}}});
  if(!p||p.userId!==user.id)return NextResponse.json({error:"طلب المشاركة غير موجود."},{status:404});
+ if(p.status!=="PAYMENT_PENDING"||p.deal.status!=="ACTIVE"||p.deal.endsAt<=new Date())return NextResponse.json({error:"انتهت الصفقة أو لم يعد طلب المشاركة قابلاً للدفع."},{status:409});
  if(!["PENDING","REJECTED"].includes(p.depositStatus))return NextResponse.json({error:"لا يمكن رفع إيصال في هذه الحالة."},{status:409});
  const form=await request.formData();const file=form.get("receipt");
  if(!(file instanceof File))return NextResponse.json({error:"أرفق إيصال التحويل."},{status:400});
