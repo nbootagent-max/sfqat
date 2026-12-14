@@ -6,18 +6,19 @@ import { SiteHeader } from "@/components/site-header";
 const money = (value: unknown) => new Intl.NumberFormat("ar-SA", { style: "currency", currency: "SAR", maximumFractionDigits: 2 }).format(Number(value));
 
 export default async function HomePage() {
-  const deals = await prisma.deal.findMany({
+  const [deals, settingRows] = await Promise.all([prisma.deal.findMany({
     where: { status: "ACTIVE", startsAt: { lte: new Date() }, endsAt: { gt: new Date() } },
     orderBy: { endsAt: "asc" },
     take: 6,
     select: { id: true, title: true, slug: true, description: true, imageUrl: true, dealPrice: true, originalPrice: true, targetQuantity: true, joinedQuantity: true, reservedQuantity: true, unit: true }
-  }).catch(() => []);
+  }).catch(() => []), prisma.platformSetting.findMany({where:{key:{in:["SITE_TAGLINE","HERO_TITLE","HERO_DESCRIPTION","FOOTER_TEXT","SUPPORT_EMAIL","SUPPORT_PHONE"]}}).catch(() => [])]);
+  const settings = Object.fromEntries(settingRows.map(row => [row.key, row.value]));
 
   return <main>
     <SiteHeader/>
     <section className="hero"><div className="container hero-grid">
-      <div><span className="eyebrow">سعر أفضل عندما نشتري معاً</span><h1>اجتمعوا على الكمية،<br/>واكسبوا سعرًا أفضل.</h1>
-        <p>منصة صفقات تجمع الأفراد والمنشآت لشراء المواد الغذائية بكميات أكبر وأسعار أوفر. انضم إلى الصفقة وتابع اكتمال الكمية بكل وضوح.</p>
+      <div><span className="eyebrow">{settings.SITE_TAGLINE || "سعر أفضل عندما نشتري معاً"}</span><h1 className="hero-title">{settings.HERO_TITLE || "اجتمعوا على الكمية،\nواكسبوا سعرًا أفضل."}</h1>
+        <p>{settings.HERO_DESCRIPTION || "منصة صفقات تجمع الأفراد والمنشآت لشراء المواد الغذائية بكميات أكبر وأسعار أوفر. انضم إلى الصفقة وتابع اكتمال الكمية بكل وضوح."}</p>
         <a className="btn" href="#deals">اكتشف الصفقات المتاحة</a>
       </div>
       <div className="hero-panel"><span className="eyebrow">فكرة صفقات ببساطة</span>
@@ -47,6 +48,6 @@ export default async function HomePage() {
       <div className="step"><b>٢</b><h3>انضم للمجموعة</h3><p className="muted">حدد الكمية التي ترغب بها وساهم في الوصول إلى الهدف الجماعي.</p></div>
       <div className="step"><b>٣</b><h3>أكمل الدفع بعد الاكتمال</h3><p className="muted">عند اكتمال الكمية تصلك مطالبة الدفع. وإذا لم تكتمل، تُلغى الصفقة.</p></div></div>
     </section>
-    <footer className="footer" id="about"><div className="container footer-row"><div><b style={{fontSize:24}}>صفقات</b><p>قوة الشراء الجماعي في مكان واحد.</p><div style={{display:"flex",gap:16,fontSize:13}}><Link href="/terms">الشروط والأحكام</Link><Link href="/privacy">سياسة الخصوصية</Link></div></div><span>© {new Date().getFullYear()} صفقات</span></div></footer>
+    <footer className="footer" id="about"><div className="container footer-row"><div><b style={{fontSize:24}}>صفقات</b><p>{settings.FOOTER_TEXT || "قوة الشراء الجماعي في مكان واحد."}</p><div className="footer-contact">{settings.SUPPORT_EMAIL && <a href={"mailto:"+settings.SUPPORT_EMAIL}>{settings.SUPPORT_EMAIL}</a>}{settings.SUPPORT_PHONE && <a href={"tel:"+settings.SUPPORT_PHONE}>{settings.SUPPORT_PHONE}</a>}</div><div style={{display:"flex",gap:16,fontSize:13}}><Link href="/terms">الشروط والأحكام</Link><Link href="/privacy">سياسة الخصوصية</Link></div></div><span>© {new Date().getFullYear()} صفقات</span></div></footer>
   </main>;
 }
