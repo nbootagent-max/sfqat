@@ -12,10 +12,12 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{slug:st
    const deal=await tx.deal.findUnique({where:{slug}});
    if(!deal||deal.status!=="ACTIVE"||deal.startsAt>new Date()||deal.endsAt<=new Date())throw new Error("DEAL_CLOSED");
    if(quantity<deal.minimumOrder)throw new Error("MINIMUM_ORDER");
-   const remaining=deal.targetQuantity-deal.joinedQuantity;
+   const remaining=deal.targetQuantity-deal.joinedQuantity-deal.reservedQuantity;
    if(quantity>remaining)throw new Error("INSUFFICIENT_QUANTITY");
    const existing=await tx.participation.findUnique({where:{dealId_userId:{dealId:deal.id,userId:user.id}}});
    if(existing)throw new Error("ALREADY_JOINED");
+   const reserved=await tx.deal.updateMany({where:{id:deal.id,status:"ACTIVE",endsAt:{gt:new Date()},joinedQuantity:{lte:deal.targetQuantity-quantity},reservedQuantity:{lte:deal.targetQuantity-quantity-deal.joinedQuantity}},data:{reservedQuantity:{increment:quantity}}});
+   if(reserved.count!==1)throw new Error("INSUFFICIENT_QUANTITY");
    const total=Number((Number(deal.dealPrice)*quantity).toFixed(2));
    const deposit=Number((total*Number(deal.depositRate)).toFixed(2));
    const participation=await tx.participation.create({data:{dealId:deal.id,userId:user.id,quantity,unitPrice:deal.dealPrice,totalAmount:total,depositAmount:deposit,depositStatus:"PENDING",status:"PAYMENT_PENDING"}});
