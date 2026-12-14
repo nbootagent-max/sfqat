@@ -1,0 +1,2 @@
+import {NextResponse} from "next/server";import {prisma} from "@/lib/prisma";import {requireRole} from "@/lib/auth";
+export async function GET(){const auth=await requireRole(["ADMIN"]);if(auth.response)return auth.response;const items=await prisma.payment.findMany({where:{status:"UNDER_REVIEW"},include:{user:{select:{name:true,email:true}},deal:{select:{title:true}},participation:{select:{quantity:true}}},orderBy:{updatedAt:"asc"}});return NextResponse.json({items});}

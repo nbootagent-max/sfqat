@@ -22,3 +22,4 @@ jobs:
           DATABASE_URL: postgresql://safqat:ci_password@localhost:5432/safqat?schema=public
           AUTH_SECRET: ci_only_secret_value_for_build_checks_not_for_deployment
           NEXT_PUBLIC_APP_URL: http://localhost:3000
+      - run: docker build -t safqat-ci .

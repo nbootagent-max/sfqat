@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: safqat
       POSTGRES_USER: safqat
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -15,5 +15,24 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://safqat:${POSTGRES_PASSWORD}@db:5432/safqat?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env}
+      CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET in .env}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - safqat_uploads:/app/private-uploads
 volumes:
   safqat_postgres:
+  safqat_uploads:

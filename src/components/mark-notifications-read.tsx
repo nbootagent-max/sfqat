@@ -1,0 +1,1 @@
+"use client";import {useRouter} from "next/navigation";export function MarkNotificationsRead(){const router=useRouter();return <button className="btn secondary" onClick={async()=>{await fetch("/api/account/notifications",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"});router.refresh();}}>تحديد الكل كمقروء</button>}
