@@ -92,6 +92,7 @@ model Deal {
   depositRate Decimal @default(0.10) @db.Decimal(5, 4)
   targetQuantity Int
   joinedQuantity Int @default(0)
+  reservedQuantity Int @default(0)
   minimumOrder Int @default(1)
   unit String @default("قطعة")
   startsAt DateTime @default(now())
